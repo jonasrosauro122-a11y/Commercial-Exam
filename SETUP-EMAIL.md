@@ -24,7 +24,7 @@ The email is sent through **Resend** (free tier: 3,000 emails/month).
    | Key | Value |
    |---|---|
    | `RESEND_API_KEY` | the key from step 3 |
-   | `EMAIL_FROM` | `LAVA Training <exams@lavaautomation.com>` |
+   | `EMAIL_FROM` | `LAVA Training <exams@` + your domain + `>` (do **not** tick "Contains secret values" for this one) |
 
    Optional:
    | `EXAM_RESULT_RECIPIENTS` | comma-separated list, if you want to change who receives it later (no code edit needed) |

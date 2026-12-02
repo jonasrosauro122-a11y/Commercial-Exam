@@ -1,6 +1,10 @@
 [build]
   publish = "."
 
+[build.environment]
+  # EMAIL_FROM is just the sender address, not a password, so skip it in Netlify's secrets scan
+  SECRETS_SCAN_OMIT_KEYS = "EMAIL_FROM"
+
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
