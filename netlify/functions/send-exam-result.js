@@ -6,8 +6,8 @@
  *
  * Netlify environment variables (Site settings -> Environment variables):
  *   RESEND_API_KEY            required  API key from resend.com
- *   EMAIL_FROM                required  e.g.  LAVA Training <exams@lavaautomation.com>
- *                                       (the domain must be verified in Resend)
+ *   EMAIL_FROM                required  sender name + address on your verified Resend domain
+ *                                       (format: Display Name <address@your-domain>)
  *   EXAM_RESULT_RECIPIENTS    optional  comma-separated list; overrides the default list below
  *   EMAIL_REPLY_TO            optional  reply-to address
  */
