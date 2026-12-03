@@ -19,8 +19,8 @@ the score against the answer key, so the emailed result can't be faked from the 
    Copy the **Service ID**.
 3. **Email Templates -> Create New Template**:
    - **Subject:** `{{subject}}`
-   - **Content:** click **Edit Content -> Code Editor**, delete everything, paste exactly `{{{html_report}}}`
-     (three curly brackets on each side, otherwise the form shows as raw code)
+   - **Content:** click **Edit Content -> Code Editor**, delete everything, and paste the whole contents of
+     `EMAILJS-TEMPLATE.html` (open it in Notepad / TextEdit, Ctrl+A, Ctrl+C). Keep the `{{{...}}}` placeholders as they are.
    - **To Email:** `jonas@lavaautomation.com, au@lavaautomation.com, shandyl.s@lavaautomation.com, leo@lavaautomation.com`
    - **From Name:** `LAVA Training`
    - **Save**, then copy the **Template ID** (template Settings tab).

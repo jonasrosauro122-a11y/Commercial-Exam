@@ -137,7 +137,7 @@
       serviceId:  'service_3b3cy7l',   // Email Services -> your service -> Service ID
       templateId: 'template_avnlskz'    // Email Templates -> your template -> Template ID
     };
-    const EMAILJS_MAX_BYTES = 46000; // free plan limit is 50 KB per request
+    const EMAILJS_MAX_BYTES = 44000; // cap for the wrong-answers list (EmailJS free plan allows 50 KB per request)
     const OBJECTIVE_QUESTIONS = window.LAVA_QUESTIONS || [];
 
     const el = {
@@ -443,16 +443,12 @@
       if(!emailJsConfigured()) return {ok:false, reason:'emailjs-not-configured'};
       if(!(await ensureEmailJS())) return {ok:false, reason:'emailjs-not-loaded'};
       const report=reportFromResult(result);
-      const html=LAVA_REPORT.buildEmailHtml(report, { logoUrl: new URL('images/logo.png', location.href).href, maxBytes: EMAILJS_MAX_BYTES });
+      // Values for the form template pasted in EmailJS (see EMAILJS-TEMPLATE.html)
+      const values=LAVA_REPORT.buildFormValues(report, { logoUrl: new URL('images/logo.png', location.href).href, maxBytes: EMAILJS_MAX_BYTES });
       try{
-        await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
-          subject: LAVA_REPORT.buildSubject(report),
-          html_report: html,
-          candidate_name: report.name,
-          result: report.passed ? 'PASSED' : 'FAILED',
-          score: report.percentage + '%',
-          take_number: report.takeNumber + ' of ' + report.maxTakes
-        }, { publicKey: EMAILJS_CONFIG.publicKey });
+        await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId,
+          Object.assign({ subject: LAVA_REPORT.buildSubject(report) }, values),
+          { publicKey: EMAILJS_CONFIG.publicKey });
         return {ok:true, mode:'email'};
       }catch(error){ console.error('EmailJS error:', error); return {ok:false, reason:'emailjs-failed'}; }
     }
