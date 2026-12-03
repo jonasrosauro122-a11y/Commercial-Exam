@@ -129,6 +129,15 @@
     const CERTIFICATE_TRAINER_TITLE = 'Insurance Trainer Facilitator';
     const RESULT_IMAGES = { pass: 'images/passed.svg', fail: 'images/try-again.svg' }; // swap for your own photos (jpg/png) any time
     const EMAIL_FUNCTION_URL = '/.netlify/functions/send-exam-result';
+    /* ===== EmailJS (sends the LAVA Examination Result Form) =====
+       Paste your 3 values from emailjs.com. Leave them empty to use the Resend function instead.
+       Recipients are set inside the EmailJS template ("To Email" field), not here. */
+    const EMAILJS_CONFIG = {
+      publicKey:  '',   // Account -> General -> Public Key
+      serviceId:  '',   // Email Services -> your service -> Service ID
+      templateId: ''    // Email Templates -> your template -> Template ID
+    };
+    const EMAILJS_MAX_BYTES = 46000; // free plan limit is 50 KB per request
     const OBJECTIVE_QUESTIONS = window.LAVA_QUESTIONS || [];
 
     const el = {
@@ -418,8 +427,39 @@
       }catch(error){ console.error('Netlify form submission error:',error); return {ok:false, reason:'network'}; }
     }
 
+    function emailJsConfigured(){ return !!(EMAILJS_CONFIG.publicKey && EMAILJS_CONFIG.serviceId && EMAILJS_CONFIG.templateId); }
+    async function ensureEmailJS(){
+      if(window.emailjs && window.emailjs.send) return true;
+      const sources=['https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js','https://unpkg.com/@emailjs/browser@4/dist/email.min.js'];
+      for(const src of sources){
+        try{
+          await new Promise((resolve,reject)=>{ const sc=document.createElement('script'); sc.src=src; sc.onload=resolve; sc.onerror=reject; document.head.appendChild(sc); });
+          if(window.emailjs && window.emailjs.send) return true;
+        }catch(e){}
+      }
+      return false;
+    }
+    async function sendViaEmailJS(result){
+      if(!emailJsConfigured()) return {ok:false, reason:'emailjs-not-configured'};
+      if(!(await ensureEmailJS())) return {ok:false, reason:'emailjs-not-loaded'};
+      const report=reportFromResult(result);
+      const html=LAVA_REPORT.buildEmailHtml(report, { logoUrl: new URL('images/logo.png', location.href).href, maxBytes: EMAILJS_MAX_BYTES });
+      try{
+        await emailjs.send(EMAILJS_CONFIG.serviceId, EMAILJS_CONFIG.templateId, {
+          subject: LAVA_REPORT.buildSubject(report),
+          html_report: html,
+          candidate_name: report.name,
+          result: report.passed ? 'PASSED' : 'FAILED',
+          score: report.percentage + '%',
+          take_number: report.takeNumber + ' of ' + report.maxTakes
+        }, { publicKey: EMAILJS_CONFIG.publicKey });
+        return {ok:true, mode:'email'};
+      }catch(error){ console.error('EmailJS error:', error); return {ok:false, reason:'emailjs-failed'}; }
+    }
+
     async function sendResultSubmission(result, wasAutoSubmitted){
-      const primary=await sendViaEmailFunction(result, wasAutoSubmitted);
+      let primary=emailJsConfigured() ? await sendViaEmailJS(result) : {ok:false};
+      if(!primary.ok) primary=await sendViaEmailFunction(result, wasAutoSubmitted);
       // Netlify Forms keeps a backup record of every submission (and is the fallback if the email service is down)
       const backup=await sendViaNetlifyForm(result, wasAutoSubmitted);
       if(primary.ok) return primary;

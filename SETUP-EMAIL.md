@@ -11,7 +11,25 @@ The report shows the VA's score, PASSED/FAILED, take number, time used, and ever
 item they got wrong with their answer and the correct answer. The server re-checks
 the score against the answer key, so the emailed result can't be faked from the browser.
 
-## One-time setup (about 10 minutes)
+## Option A (easiest): EmailJS, no DNS needed
+
+1. Sign up at https://www.emailjs.com (free: 200 emails/month).
+2. **Email Services -> Add New Service** -> choose **Gmail** (Google Workspace) or **Outlook 365**
+   -> **Connect Account** with the LAVA mailbox that should send the results -> **Create Service**.
+   Copy the **Service ID**.
+3. **Email Templates -> Create New Template**:
+   - **Subject:** `{{subject}}`
+   - **Content:** click **Edit Content -> Code Editor**, delete everything, paste exactly `{{{html_report}}}`
+     (three curly brackets on each side, otherwise the form shows as raw code)
+   - **To Email:** `jonas@lavaautomation.com, au@lavaautomation.com, shandyl.s@lavaautomation.com, leo@lavaautomation.com`
+   - **From Name:** `LAVA Training`
+   - **Save**, then copy the **Template ID** (template Settings tab).
+4. **Account -> General**: copy the **Public Key**.
+5. In `index.html`, find `EMAILJS_CONFIG` near the top of the script and paste the three values between the quotes.
+   Commit to GitHub; Netlify redeploys automatically.
+6. Take a test exam. All four inboxes receive the Examination Result Form.
+
+## Option B: Resend (needs DNS records)
 
 The email is sent through **Resend** (free tier: 3,000 emails/month).
 
