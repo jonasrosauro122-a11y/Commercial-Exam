@@ -79,146 +79,120 @@
   }
 
   function buildSubject(r) {
-    return (r.passed ? 'PASSED' : 'FAILED') + ' - ' + r.name + ' - ' + r.percentage + '% | LAVA Commercial Lines Exam (Take ' + r.takeNumber + ')';
+    return 'Exam Result Form: ' + (r.passed ? 'PASSED' : 'FAILED') + ' - ' + r.name + ' - ' + r.percentage + '% (Take ' + r.takeNumber + ' of ' + r.maxTakes + ')';
   }
 
-  function detailRow(label, value) {
-    return '<tr>' +
-      '<td style="padding:9px 0;border-bottom:1px solid ' + BRAND.line + ';font:600 12px/1.4 Arial,Helvetica,sans-serif;color:' + BRAND.muted + ';text-transform:uppercase;letter-spacing:.6px;width:42%;">' + esc(label) + '</td>' +
-      '<td style="padding:9px 0;border-bottom:1px solid ' + BRAND.line + ';font:700 14px/1.4 Arial,Helvetica,sans-serif;color:' + BRAND.ink + ';">' + value + '</td>' +
-      '</tr>';
+  /* ---------- Official result form (compact inline styles: stays well under EmailJS's 50 KB limit) ---------- */
+  var F = 'font-family:Arial,Helvetica,sans-serif;';
+  var CELL = 'border:1px solid #D9CFCF;padding:8px 10px;vertical-align:top;';
+  var LBL = 'font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#7A6E6E;';
+  var VAL = 'font-size:14px;font-weight:700;color:#1F1F1F;margin-top:3px;';
+
+  function field(label, value, extra) {
+    return '<td width="50%" style="' + CELL + (extra || '') + '"><div style="' + LBL + '">' + esc(label) + '</div><div style="' + VAL + '">' + value + '</div></td>';
+  }
+  function section(letter, title) {
+    return '<tr><td class="px" style="padding:18px 28px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
+      '<td style="background:' + BRAND.redDark + ';color:#fff;padding:7px 10px;' + F + 'font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;">Section ' + letter + ' &nbsp;|&nbsp; ' + esc(title) + '</td>' +
+      '</tr></table></td></tr>';
+  }
+  function block(inner) {
+    return '<tr><td class="px" style="padding:0 28px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;' + F + '">' + inner + '</table></td></tr>';
+  }
+  function scoreCell(label, value, color) {
+    return '<td width="25%" align="center" style="' + CELL + 'padding:10px 4px;"><div style="font-size:20px;font-weight:800;color:' + color + ';">' + value + '</div><div style="' + LBL + 'margin-top:3px;">' + esc(label) + '</div></td>';
+  }
+  function itemRows(m, i) {
+    return '<tr' + (i % 2 ? '' : ' bgcolor="#FBF6F4"') + '><td align="center" style="' + CELL + 'font-size:13px;font-weight:800;color:#E53935;">' + m.displayNumber + '</td>' +
+      '<td style="' + CELL + 'font-size:13px;line-height:1.45;"><b>' + esc(m.question) + '</b>' +
+      '<div style="color:#B91C1C;font-size:12px;margin-top:5px;">&#10007; <b>VA answer:</b> ' + (m.userAnswer ? esc(m.userAnswer) : '<i>No answer</i>') + '</div>' +
+      '<div style="color:#15803D;font-size:12px;margin-top:3px;">&#10003; <b>Correct answer:</b> ' + esc(m.answer) + '</div></td></tr>';
   }
 
-  function statCell(label, value, color) {
-    return '<td align="center" style="padding:14px 6px;background:#FFFFFF;border:1px solid ' + BRAND.line + ';border-radius:10px;">' +
-      '<div class="stat" style="font:800 24px/1.1 Arial,Helvetica,sans-serif;color:' + (color || BRAND.ink) + ';">' + value + '</div>' +
-      '<div class="statl" style="margin-top:6px;font:700 10px/1.3 Arial,Helvetica,sans-serif;color:' + BRAND.muted + ';text-transform:uppercase;letter-spacing:.8px;">' + esc(label) + '</div>' +
-      '</td>';
-  }
-
-  function missedItem(m) {
-    var given = m.userAnswer ? esc(m.userAnswer) : '<em>No answer (unanswered)</em>';
-    return '<tr><td style="padding:0 0 12px 0;">' +
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ' + BRAND.line + ';border-left:4px solid ' + BRAND.red + ';border-radius:8px;background:#FFFFFF;">' +
-      '<tr><td style="padding:14px 16px;">' +
-      '<div style="font:800 11px/1 Arial,Helvetica,sans-serif;color:' + BRAND.red + ';text-transform:uppercase;letter-spacing:1px;">Question ' + m.displayNumber + '</div>' +
-      '<div style="margin-top:8px;font:600 14px/1.5 Arial,Helvetica,sans-serif;color:' + BRAND.ink + ';">' + esc(m.question) + '</div>' +
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:10px;">' +
-      '<tr><td style="padding:8px 10px;background:' + BRAND.failSoft + ';border-radius:6px;font:13px/1.45 Arial,Helvetica,sans-serif;color:' + BRAND.fail + ';">' +
-      '<strong>&#10007;&nbsp; VA answer:</strong> ' + given + '</td></tr>' +
-      '<tr><td style="height:6px;line-height:6px;font-size:0;">&nbsp;</td></tr>' +
-      '<tr><td style="padding:8px 10px;background:' + BRAND.passSoft + ';border-radius:6px;font:13px/1.45 Arial,Helvetica,sans-serif;color:' + BRAND.pass + ';">' +
-      '<strong>&#10003;&nbsp; Correct answer:</strong> ' + esc(m.answer) + '</td></tr>' +
-      '</table>' +
-      '</td></tr></table>' +
-      '</td></tr>';
-  }
-
-  /* opts.logoUrl: absolute URL of images/logo.png (emails can't load relative paths). */
+  /* opts.logoUrl: absolute URL of images/logo.png. opts.maxBytes: optional size cap (drops items, adds a note). */
   function buildEmailHtml(r, opts) {
     opts = opts || {};
-    var statusColor = r.passed ? BRAND.pass : BRAND.fail;
-    var statusSoft = r.passed ? BRAND.passSoft : BRAND.failSoft;
-    var statusWord = r.passed ? 'PASSED' : 'FAILED';
-    var verdict = r.passed
-      ? 'Met the ' + r.passingScore + '% passing requirement. Certificate issued.'
-      : 'Below the ' + r.passingScore + '% passing requirement. ' +
-        (r.takeNumber >= r.maxTakes ? 'No takes remaining.' : (r.maxTakes - r.takeNumber) + ' take(s) remaining.');
+    var html = renderForm(r, opts, r.missed.length);
+    if (opts.maxBytes) {
+      var n = r.missed.length;
+      while (n > 0 && byteLen(html) > opts.maxBytes) { n = Math.max(0, n - 3); html = renderForm(r, opts, n); }
+    }
+    return html;
+  }
+  function byteLen(s) { return typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(s).length : unescape(encodeURIComponent(s)).length; }
 
-    var logo = opts.logoUrl
-      ? '<img src="' + esc(opts.logoUrl) + '" width="40" height="51" alt="LAVA" style="display:block;border:0;outline:none;width:40px;height:auto;">'
-      : '';
+  function renderForm(r, opts, showItems) {
+    var sc = r.passed ? BRAND.pass : BRAND.fail;
+    var word = r.passed ? 'PASSED' : 'FAILED';
+    var left = Math.max(0, r.maxTakes - r.takeNumber);
+    var remarks = r.passed
+      ? 'Met the ' + r.passingScore + '% passing requirement. Eligible for certificate' + (r.certificateNumber ? ' No. ' + esc(r.certificateNumber) : '') + '.'
+      : 'Below the ' + r.passingScore + '% passing requirement. ' + (left ? left + ' take(s) remaining; retake required.' : 'All takes used; refer to trainer.');
+    var logo = opts.logoUrl ? '<td width="50" valign="middle"><div style="background:#fff;border-radius:8px;padding:5px;width:34px;"><img src="' + esc(opts.logoUrl) + '" width="34" alt="LAVA" style="display:block;border:0;width:34px;height:auto;"></div></td>' : '';
 
-    var missedBlock = r.missed.length
-      ? '<tr><td class="px" style="padding:8px 32px 4px;">' +
-          '<div style="font:800 16px/1.3 Arial,Helvetica,sans-serif;color:' + BRAND.ink + ';">Items Answered Incorrectly (' + r.missed.length + ')</div>' +
-          '<div style="margin-top:4px;font:13px/1.5 Arial,Helvetica,sans-serif;color:' + BRAND.muted + ';">Numbering follows the randomized order the VA saw during this take.</div>' +
-        '</td></tr>' +
-        '<tr><td class="px" style="padding:12px 32px 12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' +
-          r.missed.map(missedItem).join('') +
-        '</table></td></tr>'
-      : '<tr><td class="px" style="padding:8px 32px 20px;"><div style="padding:16px;border-radius:8px;background:' + BRAND.passSoft + ';font:700 14px/1.5 Arial,Helvetica,sans-serif;color:' + BRAND.pass + ';text-align:center;">Perfect score: no incorrect items.</div></td></tr>';
+    var items = r.missed.slice(0, showItems).map(itemRows).join('');
+    var more = r.missed.length - showItems;
+    var review = r.missed.length
+      ? '<tr><td colspan="2" style="' + CELL + 'background:#F3EEEC;font-size:11px;font-weight:700;color:#5A4E4E;">' + r.missed.length + ' item(s) answered incorrectly. Numbers follow the randomized order the VA saw.</td></tr>' +
+        '<tr><td width="34" align="center" style="' + CELL + LBL + '">No.</td><td style="' + CELL + LBL + '">Question &amp; Answers</td></tr>' + items +
+        (more > 0 ? '<tr><td colspan="2" style="' + CELL + 'font-size:12px;color:#5A4E4E;">+ ' + more + ' more item(s). Open <b>Admin Review</b> on the exam portal for the full list.</td></tr>' : '')
+      : '<tr><td colspan="2" align="center" style="' + CELL + 'background:' + BRAND.passSoft + ';color:' + BRAND.pass + ';font-size:13px;font-weight:700;">Perfect score: no incorrect items.</td></tr>';
 
-    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>' + esc(buildSubject(r)) + '</title>' +
-      '<style>@media only screen and (max-width:480px){td.px{padding-left:16px!important;padding-right:16px!important}td.outer{padding:12px 6px!important}div.stat{font-size:19px!important}div.statl{letter-spacing:0!important;font-size:9px!important}}</style></head>' +
-      '<body style="margin:0;padding:0;background:#F3EEEC;">' +
-      '<div style="display:none;max-height:0;overflow:hidden;">' + esc(r.name + ' ' + statusWord + ' with ' + r.percentage + '% (' + r.correct + '/' + r.total + ').') + '</div>' +
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3EEEC;"><tr><td class="outer" align="center" style="padding:24px 12px;">' +
-      '<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;background:#FFFFFF;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.08);">' +
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(buildSubject(r)) + '</title>' +
+      '<style>@media only screen and (max-width:480px){td.px{padding-left:12px!important;padding-right:12px!important}td.outer{padding:10px 4px!important}}</style></head>' +
+      '<body style="margin:0;padding:0;background:#EDE7E5;">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#EDE7E5;"><tr><td class="outer" align="center" style="padding:24px 10px;">' +
+      '<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;background:#fff;border:1px solid #D9CFCF;' + F + '">' +
 
-      /* Header */
-      '<tr><td style="background:' + BRAND.dark + ';background-image:linear-gradient(135deg,#0E0E0E 0%,' + BRAND.dark + ' 45%,#43080F 100%);padding:22px 32px;">' +
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
-          (logo ? '<td width="52" valign="middle" style="padding-right:14px;"><div style="background:#FFFFFF;border-radius:10px;padding:6px;width:40px;">' + logo + '</div></td>' : '') +
-          '<td valign="middle">' +
-            '<div style="font:900 22px/1 Arial,Helvetica,sans-serif;color:#FFFFFF;letter-spacing:3px;">LAVA</div>' +
-            '<div style="margin-top:6px;font:700 11px/1.2 Arial,Helvetica,sans-serif;color:#FFC9A3;letter-spacing:1.6px;text-transform:uppercase;">Training Department &middot; Exam Result Report</div>' +
-          '</td>' +
-          '<td align="right" valign="middle" style="font:700 11px/1.5 Arial,Helvetica,sans-serif;color:#F7DCDC;">' + (r.referenceNo ? 'Ref. ' + esc(r.referenceNo) : '') + '</td>' +
-        '</tr></table>' +
-      '</td></tr>' +
+      // Letterhead
+      '<tr><td class="px" style="background:' + BRAND.dark + ';background-image:linear-gradient(135deg,#0E0E0E,' + BRAND.dark + ' 50%,#43080F);padding:18px 28px;">' +
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' + logo +
+        '<td valign="middle" style="' + F + '"><div style="font-size:20px;font-weight:900;color:#fff;letter-spacing:3px;">LAVA</div><div style="font-size:10px;font-weight:700;color:#FFC9A3;letter-spacing:1.4px;text-transform:uppercase;margin-top:4px;">Training Department</div></td>' +
+        '<td align="right" valign="middle" style="' + F + 'font-size:10px;line-height:1.6;color:#F7DCDC;">Form LAVA-TRN-ER<br>' + (r.referenceNo ? 'Ref. ' + esc(r.referenceNo) : '') + '</td>' +
+        '</tr></table></td></tr>' +
       '<tr><td style="height:4px;line-height:4px;font-size:0;background:' + BRAND.orange + ';background-image:linear-gradient(90deg,' + BRAND.orange + ',' + BRAND.red + ');">&nbsp;</td></tr>' +
 
-      /* Title + status */
-      '<tr><td class="px" style="padding:28px 32px 6px;">' +
-        '<div style="font:700 12px/1 Arial,Helvetica,sans-serif;color:' + BRAND.redDark + ';text-transform:uppercase;letter-spacing:2px;">Official Examination Result</div>' +
-        '<div style="margin-top:10px;font:800 24px/1.25 Arial,Helvetica,sans-serif;color:' + BRAND.ink + ';">' + esc(r.examTitle) + '</div>' +
-      '</td></tr>' +
-      '<tr><td class="px" style="padding:18px 32px 8px;">' +
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:' + statusSoft + ';border:1px solid ' + statusColor + ';border-radius:12px;"><tr>' +
-          '<td style="padding:20px 22px;" valign="middle">' +
-            '<div style="display:inline-block;padding:6px 14px;border-radius:999px;background:' + statusColor + ';font:900 13px/1 Arial,Helvetica,sans-serif;color:#FFFFFF;letter-spacing:2px;">' + statusWord + '</div>' +
-            '<div style="margin-top:10px;font:800 18px/1.3 Arial,Helvetica,sans-serif;color:' + BRAND.ink + ';">' + esc(r.name) + '</div>' +
-            '<div style="margin-top:4px;font:13px/1.5 Arial,Helvetica,sans-serif;color:' + BRAND.muted + ';">' + esc(verdict) + '</div>' +
-          '</td>' +
-          '<td align="right" valign="middle" style="padding:20px 22px;white-space:nowrap;">' +
-            '<div style="font:900 44px/1 Arial,Helvetica,sans-serif;color:' + statusColor + ';">' + r.percentage + '%</div>' +
-            '<div style="margin-top:6px;font:700 11px/1 Arial,Helvetica,sans-serif;color:' + BRAND.muted + ';text-transform:uppercase;letter-spacing:1px;">Final Score</div>' +
-          '</td>' +
-        '</tr></table>' +
+      // Title
+      '<tr><td class="px" align="center" style="padding:22px 28px 4px;' + F + '">' +
+        '<div style="font-size:20px;font-weight:900;letter-spacing:2px;color:#1F1F1F;">EXAMINATION RESULT FORM</div>' +
+        '<div style="font-size:13px;font-weight:700;color:' + BRAND.redDark + ';margin-top:6px;">' + esc(r.examTitle) + '</div>' +
+        '<div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7A6E6E;margin-top:6px;">Confidential &middot; For LAVA training staff only</div>' +
       '</td></tr>' +
 
-      /* Stats */
-      '<tr><td class="px" style="padding:12px 32px 6px;">' +
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="6" border="0" style="background:' + BRAND.soft + ';border-radius:12px;"><tr>' +
-          statCell('Correct', r.correct + '/' + r.total, BRAND.pass) +
-          statCell('Incorrect', String(r.missed.length - r.unanswered), BRAND.fail) +
-          statCell('Unanswered', String(r.unanswered), BRAND.muted) +
-          statCell('Passing', r.passingScore + '%', BRAND.ink) +
-        '</tr></table>' +
-      '</td></tr>' +
+      // A. Candidate
+      section('A', 'Candidate Information') +
+      block('<tr>' + field('Virtual Assistant', esc(r.name)) + field('Agency / Team', esc(r.agency || 'LAVA Training Batch')) + '</tr>' +
+            '<tr>' + field('Trainer', esc(r.trainer)) + field('Take Number', esc(r.takeNumber + ' of ' + r.maxTakes)) + '</tr>' +
+            '<tr>' + field('Date Submitted', esc(r.submittedAt || '-')) + field('Time Used', esc((r.durationUsed || '-') + ' of 30:00')) + '</tr>' +
+            '<tr>' + field('Submission', r.autoSubmitted ? '<span style="color:' + BRAND.fail + ';">Auto-submitted (time ran out)</span>' : 'Submitted by VA') + field('Certificate No.', r.passed && r.certificateNumber ? esc(r.certificateNumber) : '<span style="color:#9A8F8F;font-weight:400;">Not issued</span>') + '</tr>') +
 
-      /* Details */
-      '<tr><td class="px" style="padding:18px 32px 10px;">' +
-        '<div style="font:800 16px/1.3 Arial,Helvetica,sans-serif;color:' + BRAND.ink + ';margin-bottom:6px;">Candidate &amp; Exam Details</div>' +
-        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">' +
-          detailRow('Virtual Assistant', esc(r.name)) +
-          detailRow('Agency / Team', esc(r.agency || 'LAVA Training Batch')) +
-          detailRow('Trainer', esc(r.trainer)) +
-          detailRow('Take Number', esc(r.takeNumber + ' of ' + r.maxTakes)) +
-          detailRow('Result', '<span style="color:' + statusColor + ';">' + statusWord + '</span>') +
-          (r.passed && r.certificateNumber ? detailRow('Certificate No.', esc(r.certificateNumber)) : '') +
-          detailRow('Submitted', esc(r.submittedAt || '-')) +
-          detailRow('Time Used', esc((r.durationUsed || '-') + ' of 30:00')) +
-          detailRow('Submission', r.autoSubmitted ? '<span style="color:' + BRAND.fail + ';">Auto-submitted (time ran out)</span>' : 'Submitted by VA') +
-        '</table>' +
-      '</td></tr>' +
+      // B. Result
+      section('B', 'Examination Result') +
+      block('<tr><td colspan="2" style="' + CELL + 'background:' + (r.passed ? BRAND.passSoft : BRAND.failSoft) + ';padding:14px;">' +
+              '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>' +
+              '<td valign="middle" style="' + F + '"><div style="' + LBL + '">Final Result</div><div style="font-size:26px;font-weight:900;letter-spacing:3px;color:' + sc + ';margin-top:2px;">' + word + '</div></td>' +
+              '<td align="right" valign="middle" style="' + F + '"><div style="' + LBL + '">Final Score</div><div style="font-size:34px;font-weight:900;color:' + sc + ';margin-top:2px;">' + r.percentage + '%</div></td>' +
+              '</tr></table></td></tr>') +
+      block('<tr>' + scoreCell('Correct', r.correct + '/' + r.total, BRAND.pass) + scoreCell('Incorrect', String(r.missed.length - r.unanswered), BRAND.fail) + scoreCell('Unanswered', String(r.unanswered), '#6B6B6B') + scoreCell('Passing Score', r.passingScore + '%', '#1F1F1F') + '</tr>') +
+      block('<tr><td style="' + CELL + 'border-top:0;"><div style="' + LBL + '">Remarks</div><div style="font-size:13px;color:#1F1F1F;margin-top:3px;line-height:1.5;">' + remarks + '</div></td></tr>') +
 
-      missedBlock +
+      // C. Item review
+      section('C', 'Item Review: Incorrect Answers') +
+      block(review) +
 
-      /* Footer */
-      '<tr><td class="px" style="padding:18px 32px 26px;border-top:1px solid ' + BRAND.line + ';background:' + BRAND.soft + ';">' +
-        '<div style="font:12px/1.6 Arial,Helvetica,sans-serif;color:' + BRAND.muted + ';">This report was generated automatically by the LAVA Training Exam Portal when the exam was submitted. The score was re-checked against the official answer key. Confidential: for LAVA training staff only.</div>' +
-        '<div style="margin-top:10px;font:800 12px/1 Arial,Helvetica,sans-serif;color:' + BRAND.red + ';letter-spacing:2px;">LAVA AUTOMATION</div>' +
-      '</td></tr>' +
+      // D. Certification
+      section('D', 'Certification') +
+      block('<tr><td colspan="2" style="' + CELL + 'font-size:12px;line-height:1.55;color:#3A3030;">This form certifies that the examination above was taken through the LAVA Training Exam Portal and scored automatically against the official answer key.</td></tr>' +
+            '<tr>' + field('Evaluated By', 'LAVA Exam Portal (system-scored)') + field('Reviewed By / Date', '<span style="display:block;height:18px;border-bottom:1px solid #9A8F8F;"></span>') + '</tr>') +
 
+      // Footer
+      '<tr><td class="px" style="padding:20px 28px 22px;' + F + 'font-size:10px;line-height:1.6;color:#7A6E6E;" align="center">Generated automatically on submission &middot; <b style="color:' + BRAND.red + ';letter-spacing:1.5px;">LAVA AUTOMATION</b></td></tr>' +
       '</table></td></tr></table></body></html>';
   }
 
   function buildEmailText(r) {
     var lines = [
-      'LAVA TRAINING DEPARTMENT - EXAM RESULT REPORT',
+      'LAVA TRAINING DEPARTMENT - EXAMINATION RESULT FORM',
       r.examTitle,
       '',
       'Result: ' + (r.passed ? 'PASSED' : 'FAILED') + ' (' + r.percentage + '%, passing ' + r.passingScore + '%)',
